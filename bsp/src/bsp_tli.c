@@ -19,7 +19,6 @@
 #include "bsp_lcd.h"
 #include "bsp_delay.h"
 #include "bsp_sdram.h"
-#include "bsp_memory.h"
 #include <stdio.h>
 
 /* ==================== 全局变量定义 ==================== */
@@ -559,19 +558,18 @@ void tli_config(void)
 	/* ⚡ 精准计算单帧画面吃掉的物理字节数 (针对你的屏幕：1024 * 600 * 3 = 1,843,200 字节) */
 	uint32_t single_frame_bytes = lcdtli.pwidth * lcdtli.pheight * lcdtli.pixsize;
 
-	/* 从内存池中动态分配显存 */
-	g_tli_framebuf[0]  = (uint32_t *)my_mem_malloc(single_frame_bytes);                                 /* Layer0 Buf0 起点 */
-	g_tli_framebuf[1]  = (uint32_t *)my_mem_malloc(single_frame_bytes);                                 /* Layer0 Buf1 起点 */
-	g_tli_framebuf1[0] = (uint32_t *)my_mem_malloc(single_frame_bytes);                                 /* Layer1 Buf0 起点 */
-	g_tli_framebuf1[1] = (uint32_t *)my_mem_malloc(single_frame_bytes);                                 /* Layer1 Buf1 起点 */
+	/* 从 SDRAM 的绝对起点 0xC0000000 开始，按固定偏移分配物理层显存 */
+	g_tli_framebuf[0]  = (uint32_t *)(SDRAM_DEVICE0_ADDR);                                 /* Layer0 Buf0 起点 */
+	g_tli_framebuf[1]  = (uint32_t *)(SDRAM_DEVICE0_ADDR + single_frame_bytes);              /* Layer0 Buf1 起点 */
+	g_tli_framebuf1[0] = (uint32_t *)(SDRAM_DEVICE0_ADDR + single_frame_bytes * 2);          /* Layer1 Buf0 起点 */
+	g_tli_framebuf1[1] = (uint32_t *)(SDRAM_DEVICE0_ADDR + single_frame_bytes * 3);          /* Layer1 Buf1 起点 */
 
-	/* ⚡ 动态分配完毕后，打印一下内存分布，一切尽在掌握 */
-	printf("SDRAM Display Memory Dynamically Allocated:\r\n");
+	/* ⚡ 打印一下内存分布 */
+	printf("SDRAM Display Memory Statically Allocated:\r\n");
 	printf("  Layer0 Buf0: 0x%08X\r\n", (uint32_t)g_tli_framebuf[0]);
 	printf("  Layer0 Buf1: 0x%08X\r\n", (uint32_t)g_tli_framebuf[1]);
 	printf("  Layer1 Buf0: 0x%08X\r\n", (uint32_t)g_tli_framebuf1[0]);
 	printf("  Layer1 Buf1: 0x%08X\r\n", (uint32_t)g_tli_framebuf1[1]);
-	printf("  SDRAM Usage: %d.%d%%\r\n", my_mem_perused() / 10, my_mem_perused() % 10);
 
 
     /* TLI initialization */

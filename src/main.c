@@ -36,7 +36,6 @@ OF SUCH DAMAGE.
 #include "bsp_mpu.h"
 #include "bsp_delay.h"
 #include "bsp_sdram.h"
-#include "bsp_memory.h"
 #include "bsp_lcd.h"
 #include "gd32h7xx.h"
 #include "systick.h"
@@ -70,7 +69,6 @@ void my_thread_entry(ULONG thread_input)
 void emwin_gui_thread_entry(ULONG thread_input)
 {
 	/* 1. 底层总初始化 */
-	    my_mem_init();     /* 初始化内存池 */
 	    GUI_Init();
 	    tli_clear(0xFF0000);
 	    //WM_MULTIBUF_Enable(1);
