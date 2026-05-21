@@ -608,8 +608,11 @@ void tli_config(void)
     tli_layer_init_struct.layer_window_bottompos = lcdtli.pheight + lcdtli.vsw + lcdtli.vbp - 1;   /* 窗口底部位置 */
     tli_layer_init_struct.layer_ppf = TLI_PIXFORMAT;                                               /* 层像素格式 */
     tli_layer_init_struct.layer_sa = 255;                                                          /* 层恒定Alpha值, 0,全透明;255,不透明 */
-    tli_layer_init_struct.layer_acf1 = LAYER_ACF1_PASA;                                            /* Alpha混合计算因子1 */
-    tli_layer_init_struct.layer_acf2 = LAYER_ACF2_PASA;                                            /* Alpha混合计算因子2 */
+    
+    /* 🚀 核心优化：底层 Layer 0 始终不透明，防止因像素 Alpha=0 导致背景穿透 */
+    tli_layer_init_struct.layer_acf1 = LAYER_ACF1_SA;                                              /* 仅使用恒定Alpha (255) */
+    tli_layer_init_struct.layer_acf2 = LAYER_ACF2_SA;                                              /* 1 - 255 = 0 (无背景色混入) */
+
     tli_layer_init_struct.layer_default_alpha = 0;                                                 /* 默认颜色Alpha值 */
     tli_layer_init_struct.layer_default_blue = 0;                                                  /* 默认蓝色值 */
     tli_layer_init_struct.layer_default_green = 0;                                                 /* 默认绿色值 */
@@ -617,18 +620,28 @@ void tli_config(void)
 
 
     tli_layer_init_struct.layer_frame_bufaddr = (uint32_t)g_tli_framebuf[0];                       /* 帧缓存区起始地址 */
-    tli_layer_init_struct.layer_frame_buf_stride_offset = (lcdtli.pwidth * temp);                  /* 帧缓存区步幅偏移 */
-    tli_layer_init_struct.layer_frame_line_length = ((lcdtli.pwidth * temp) + 3);                  /* 帧行长度 */
+    /* ⚡ 修正：对于连续存储的显存，步幅偏移 (Stride Offset) 必须为 0 */
+    tli_layer_init_struct.layer_frame_buf_stride_offset = 0;                                      
+    /* ⚡ 修正：根据 GD32H7 手册，行长度寄存器必须填写 (字节数 + 3) */
+    tli_layer_init_struct.layer_frame_line_length = (lcdtli.pwidth * temp) + 3;                  
     tli_layer_init_struct.layer_frame_total_line_number = lcdtli.pheight;                          /* 帧总行数 */
     tli_layer_init(LAYER0, &tli_layer_init_struct);                                                /* 初始化TLI层 */
     tli_layer_enable(LAYER0);                     /* 使能TLI LAYER0层 */
 	tli_reload_config(TLI_REQUEST_RELOAD_EN);
 
-	tli_layer_init_struct.layer_sa = 0;                                                          /* 层恒定Alpha值, 0,全透明;255,不透明 */
+    /* 🚀 配置图层 1 */
+    tli_layer_init_struct.layer_sa = 255;                                                          
+#if TLI_PIXFORMAT == TLI_PIXFORMAT_ARGB8888
+    tli_layer_init_struct.layer_acf1 = LAYER_ACF1_PASA;                                            /* 支持每个像素不同的透明度 */
+    tli_layer_init_struct.layer_acf2 = LAYER_ACF2_PASA;
+#else
+    tli_layer_init_struct.layer_acf1 = LAYER_ACF1_SA; 
+    tli_layer_init_struct.layer_acf2 = LAYER_ACF2_SA; 
+#endif
     tli_layer_init_struct.layer_frame_bufaddr = (uint32_t)g_tli_framebuf1[0];
 
 	tli_layer_init(LAYER1, &tli_layer_init_struct);
-	tli_layer_enable(LAYER1);
+    tli_layer_enable(LAYER1);
 	tli_reload_config(TLI_REQUEST_RELOAD_EN);
 
     tli_enable();                                 /* 使能TLI */
