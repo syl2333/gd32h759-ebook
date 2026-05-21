@@ -68,47 +68,61 @@ void my_thread_entry(ULONG thread_input)
 
 void emwin_gui_thread_entry(ULONG thread_input)
 {
-	/* 1. 底层总初始化 */
-	    GUI_Init();
-	    tli_clear(0xFF0000);
-	    //WM_MULTIBUF_Enable(1);
+    /* 1. 底层总初始化 */
+    GUI_Init();
+    // WM_MULTIBUF_Enable(1); /* 暂不开启多缓冲，先测试多层 */
 
-//	    /* ==================== 🛠️ 操作 LAYER 0：绘制背景层 ==================== */
-////	    GUI_SelectLayer(0);
-//	    GUI_SetBkColor(GUI_MAKE_COLOR(0x221100)); // 深褐色背景（适合电子书夜间模式）
-//	    GUI_Clear();
-//
-//	    GUI_SetColor(GUI_MAKE_COLOR(0xCCFFFF)); // 仿纸张文字颜色
-//	    GUI_SetFont(&GUI_Font24_1);
-//	    GUI_DispStringAt("Chapter 1: The Great Gathering of Algorithms", 50, 60);
-//	    GUI_DispStringAt("Granular Ball Computing (GBC) is an efficient and robust approach...", 50, 110);
-//	    GUI_DispStringAt("This text lies on Layer 0 and NEVER needs to be redrawn when menus pop up!", 50, 150);
-//	    GUI_Exec(); // 把 Layer 0 刷上屏幕
+    /* ==================== 🛠️ 操作 LAYER 0：绘制背景层 ==================== */
+    GUI_SelectLayer(0);
+    GUI_SetBkColor(GUI_MAKE_COLOR(0x221100)); // 深褐色背景（适合电子书夜间模式）
+    GUI_Clear(); // 用背景色清空 Layer 0
 
-//	    /* ==================== 🛠️ 操作 LAYER 1：绘制上层悬浮菜单 ==================== */
-//	    GUI_SelectLayer(1);
-//	    /* 极其重要：Layer 1 初始化时，必须先把整层刷成【全透明黑色】！
-//	       RGB888 模式下，emWin 的透明色宏是 GUI_TRANSPARENT。
-//	       只有清成透明，底层的 Layer 0 文本才能透过玻璃显现出来。 */
-//	    GUI_SetBkColor(GUI_TRANSPARENT);
-//	    GUI_Clear();
-//
-//	    // 在右侧画一个精致的悬浮状态小弹窗
-//	    GUI_SetColor(GUI_MAKE_COLOR(0x00A5FF)); // 琥珀橙提示框
-//	    GUI_FillRoundedRect(750, 20, 1000, 120, 10);
-//
-//	    GUI_SetColor(GUI_WHITE);
-//	    GUI_SetTextMode(GUI_TM_TRANS);
-//	    GUI_SetFont(&GUI_Font16_1);
-//	    GUI_DispStringAt("BATTERY: 98%", 770, 40);
-//	    GUI_DispStringAt("WiFi: Connected", 770, 70);
-//	    GUI_Exec(); // 把 Layer 1 刷上屏幕，此时右上角会完美悬浮出电池状态栏
+    GUI_SetColor(GUI_MAKE_COLOR(0xCCFFFF)); // 仿纸张文字颜色
+    GUI_SetFont(&GUI_Font24_1);
+    GUI_DispStringAt("Chapter 1: The Great Gathering of Algorithms", 50, 60);
+    GUI_DispStringAt("Granular Ball Computing (GBC) is an efficient and robust approach...", 50, 110);
+    GUI_DispStringAt("This text lies on Layer 0 and NEVER needs to be redrawn when menus pop up!", 50, 150);
+
+    /* ==================== 🛠️ 操作 LAYER 1：绘制上层悬浮菜单 ==================== */
+    GUI_SelectLayer(1);
+    
+    /* 极其重要：Layer 1 初始化时，必须先把整层刷成【全透明黑色】！
+       RGB888 模式下，emWin 的透明色宏是 GUI_TRANSPARENT。
+       只有清成透明，底层的 Layer 0 文本才能透过玻璃显现出来。 */
+    GUI_SetBkColor(GUI_TRANSPARENT);
+    GUI_Clear(); // 用透明色清空 Layer 1
+
+    // 在右上角画一个精致的悬浮状态小弹窗
+    GUI_SetColor(GUI_MAKE_COLOR(0x00A5FF)); // 琥珀橙提示框
+    GUI_FillRoundedRect(750, 20, 1000, 120, 10);
+
+    GUI_SetColor(GUI_WHITE);
+    GUI_SetTextMode(GUI_TM_TRANS); // 文本背景透明
+    GUI_SetFont(&GUI_Font16_1);
+    GUI_DispStringAt("BATTERY: 98%", 770, 40);
+    GUI_DispStringAt("WiFi: Connected", 770, 70);
+
+    // 回到 Layer 0，证明我们的操作是独立的
+    GUI_SelectLayer(0);
+    GUI_DispStringAt("Returned to Layer 0 to draw this line.", 50, 200);
 
     while(1)
     {
-        /* 4. 必须高频调用此函数，用来刷新 emWin 的死角界面和动画事件 */
+        /* 必须高频调用此函数，用来刷新 emWin 的界面和动画事件 */
         GUI_Exec();
-        tx_thread_sleep(10);
+        
+        /* 测试动态更新 Layer 1 */
+        static int counter = 0;
+        char buf[32];
+        sprintf(buf, "Time: %d s", counter++);
+        
+        GUI_SelectLayer(1);
+        GUI_SetColor(GUI_MAKE_COLOR(0x00A5FF)); // 覆盖之前的文字区域
+        GUI_FillRect(770, 95, 990, 115);
+        GUI_SetColor(GUI_WHITE);
+        GUI_DispStringAt(buf, 770, 95);
+
+        tx_thread_sleep(1000); // 延时 1 秒
     }
 }
 
