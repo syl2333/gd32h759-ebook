@@ -1,0 +1,38 @@
+# Build directories
+GD\ ARM\ MCU\ Debug/
+Debug/
+Release/
+
+# Object files and dependencies
+*.o
+*.d
+*.crf
+*.htm
+*.dep
+*.lnp
+*.lst
+*.map
+
+# Binary outputs
+*.elf
+*.bin
+*.hex
+*.axf
+*.srec
+
+# IDE files (Eclipse/GD MCU IDE)
+.settings/
+.cproject
+.project
+*.launch
+
+# Middleware Tools (Large installers)
+middleware/GD32H7xx_GDemWin652/Tool/
+
+# Temporary/System files
+debug_log.txt
+*.bak
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
